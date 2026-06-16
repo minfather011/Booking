@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forwarding Booking System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons (SVG 기반 아이콘) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
+
+    <!-- 네비게이션 바 -->
+    <header class="bg-blue-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i data-lucide="ship" class="w-8 h-8 text-blue-400"></i>
+                <span class="text-xl font-bold tracking-wider">OCEAN LINK LOGISTICS</span>
+            </div>
+            <div class="flex items-center space-x-2 bg-blue-800 px-3 py-1.5 rounded text-sm">
+                <span class="w-2.5 h-2.5 bg-green-400 rounded-full animate-pulse"></span>
+                <span class="font-medium">부킹 시스템 활성화됨</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <!-- 상단 대시보드 요약 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-lg">
+                    <i data-lucide="file-text" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium uppercase">전체 부킹건수</p>
+                    <p id="stats-total" class="text-2xl font-bold text-slate-900">0 건</p>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                <div class="p-3 bg-yellow-50 text-yellow-600 rounded-lg">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium uppercase">대기중인 부킹</p>
+                    <p id="stats-pending" class="text-2xl font-bold text-slate-900">0 건</p>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                <div class="p-3 bg-green-50 text-green-600 rounded-lg">
+                    <i data-lucide="box" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium uppercase">총 물동량 (CBM)</p>
+                    <p id="stats-cbm" class="text-2xl font-bold text-slate-900">0.00 CBM</p>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                <div class="p-3 bg-purple-50 text-purple-600 rounded-lg">
+                    <i data-lucide="scale" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium uppercase">총 중량 (G.WT)</p>
+                    <p id="stats-weight" class="text-2xl font-bold text-slate-900">0 kg</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- 왼쪽: 부킹 등록 폼 (2칸 차지) -->
+            <div class="lg:col-span-2 space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-6">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-blue-600"></i>
+                            <h2 class="text-lg font-bold text-slate-900">신규 부킹 요청서 작성</h2>
+                        </div>
+                        <button onclick="fillMockData()" type="button" class="text-xs text-blue-600 hover:text-blue-800 bg-blue-50 px-3 py-1.5 rounded font-medium transition-colors">
+                            테스트 데이터 자동 입력
+                        </button>
+                    </div>
+
+                    <form id="booking-form" class="space-y-6" onsubmit="handleFormSubmit(event)">
+                        <!-- 1. 기본 운송 정보 -->
+                        <div>
+                            <h3 class="text-sm font-semibold text-blue-900 mb-3 flex items-center gap-1.5">
+                                <span class="w-1.5 h-3 bg-blue-600 rounded"></span> 1. 기본 운송 정보 (Route & Carrier)
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">선사 (Carrier) *</label>
+                                    <select id="carrier" required class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none">
+                                        <option value="">선사 선택</option>
+                                        <option value="HMM">HMM (에이치엠엠)</option>
+                                        <option value="ONE">ONE (오션네트워크익스프레스)</option>
+                                        <option value="MSC">MSC (엠에스씨)</option>
+                                        <option value="CMA CGM">CMA CGM (시엠에이 시지엠)</option>
+                                        <option value="Maersk">Maersk (머스크)</option>
+                                        <option value="COSCO">COSCO (코스코)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">출발예정일 (ETD) *</label>
+                                    <input type="date" id="etd" required class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">출발지 (POL - Port of Loading) *</label>
+                                    <input type="text" id="pol" required placeholder="예: BUSAN, KOREA (KRBUS)" class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">도착지 (POD - Port of Discharge) *</label>
+                                    <input type="text" id="pod" required placeholder="예: LOS ANGELES, USA (USLAX)" class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- 2. 파트너 정보 -->
+                        <div>
+                            <h3 class="text-sm font-semibold text-blue-900 mb-3 flex items-center gap-1.5">
+                                <span class="w-1.5 h-3 bg-blue-600 rounded"></span> 2. 계약 관계자 정보 (Shipper & Consignee)
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">송하인 (Shipper / 수출자) *</label>
+                                    <textarea id="shipper" required rows="3" placeholder="회사명, 주소, 담당자 연락처 입력" class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">수하인 (Consignee / 수입자) *</label>
+                                    <textarea id="consignee" required rows="3" placeholder="회사명, 주소, 담당자 연락처 입력 (또는 TO ORDER)" class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- 3. 컨테이너 및 총 중량 정보 -->
+                        <div>
+                            <h3 class="text-sm font-semibold text-blue-900 mb-3 flex items-center gap-1.5">
+                                <span class="w-1.5 h-3 bg-blue-600 rounded"></span> 3. 컨테이너 형태 및 중량
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">컨테이너 타입 *</label>
+                                    <select id="container-type" required class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none">
+                                        <option value="LCL">LCL (화물 혼적 운송)</option>
+                                        <option value="20ft Dry">20ft Dry Container</option>
+                                        <option value="40ft Dry">40ft Dry Container</option>
+                                        <option value="40ft High Cube">40ft High Cube (HC)</option>
+                                        <option value="20ft Reefer">20ft Reefer (냉동/냉장)</option>
+                                        <option value="40ft Reefer">40ft Reefer (냉동/냉장)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">총 수량 (화물 총 PKG 수) *</label>
+                                    <div class="flex">
+                                        <input type="number" id="total-package" required min="1" placeholder="수량" class="w-full rounded-l-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none">
+                                        <select id="package-unit" class="rounded-r-lg border-y border-r border-slate-200 bg-slate-100 text-sm px-2 text-slate-600 outline-none">
+                                            <option value="Cartons">CTN</option>
+                                            <option value="Pallets">PLT</option>
+                                            <option value="Boxes">BOX</option>
+                                            <option value="Crates">CRT</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">총 중량 (Gross Weight, kg) *</label>
+                                    <input type="number" id="gross-weight" required min="1" placeholder="예: 4500" class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- 4. 상세 품목 정보 및 실시간 CBM 계산기 -->
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 class="text-sm font-semibold text-blue-900 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-3 bg-blue-600 rounded"></span> 4. 상세 품목 내역 및 CBM 계산
+                                </h3>
+                                <span class="text-xs text-amber-600 font-semibold bg-amber-50 px-2 py-1 rounded">
+                                    최소 1개 이상의 품목을 추가해야 합니다.
+                                </span>
+                            </div>
+
+                            <!-- CBM 입력 계산기 카드 -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+                                <p class="text-xs font-bold text-slate-600 mb-3 flex items-center gap-1">
+                                    <i data-lucide="calculator" class="w-4 h-4 text-blue-500"></i> 품목 및 CBM 신규 입력기
+                                </p>
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3">
+                                    <div class="md:col-span-4">
+                                        <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">품목명 (Item/Cargo Description)</label>
+                                        <input type="text" id="calc-desc" placeholder="예: Electronics (TV Parts)" class="w-full rounded-lg border-slate-200 text-xs p-2 bg-white border outline-none">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">포장수량 (QTY)</label>
+                                        <input type="number" id="calc-qty" placeholder="10" min="1" class="w-full rounded-lg border-slate-200 text-xs p-2 bg-white border outline-none" oninput="calculateLiveCBM()">
+                                    </div>
+                                    <div class="md:col-span-1.5 col-span-2">
+                                        <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">가로(L, cm)</label>
+                                        <input type="number" id="calc-length" placeholder="120" min="0" class="w-full rounded-lg border-slate-200 text-xs p-2 bg-white border outline-none" oninput="calculateLiveCBM()">
+                                    </div>
+                                    <div class="md:col-span-1.5 col-span-2">
+                                        <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">세로(W, cm)</label>
+                                        <input type="number" id="calc-width" placeholder="100" min="0" class="w-full rounded-lg border-slate-200 text-xs p-2 bg-white border outline-none" oninput="calculateLiveCBM()">
+                                    </div>
+                                    <div class="md:col-span-1.5 col-span-2">
+                                        <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">높이(H, cm)</label>
+                                        <input type="number" id="calc-height" placeholder="160" min="0" class="w-full rounded-lg border-slate-200 text-xs p-2 bg-white border outline-none" oninput="calculateLiveCBM()">
+                                    </div>
+                                    <div class="md:col-span-1.5 col-span-4 flex flex-col justify-end">
+                                        <button type="button" onclick="addItemToList()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded-lg text-xs transition-all flex items-center justify-center gap-1 shadow-sm">
+                                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> 추가
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- 실시간 CBM 계산 프리뷰 -->
+                                <div class="bg-blue-50/60 p-2.5 rounded-lg flex justify-between items-center text-xs text-blue-900">
+                                    <div class="flex items-center gap-2">
+                                        <i data-lucide="info" class="w-4 h-4 text-blue-500"></i>
+                                        <span>공식: (가로m x 세로m x 높이m) x 수량</span>
+                                    </div>
+                                    <div class="font-bold">
+                                        실시간 계산결과: <span id="live-cbm-val" class="text-sm text-blue-700 underline">0.00</span> CBM
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 추가된 품목 리스트 테이블 -->
+                            <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                                <table class="w-full text-left text-xs text-slate-600">
+                                    <thead class="bg-slate-100 text-slate-700 font-semibold uppercase">
+                                        <tr>
+                                            <th class="p-3">품목명</th>
+                                            <th class="p-3 text-center">수량 (Pkg)</th>
+                                            <th class="p-3 text-center">규격 (L x W x H cm)</th>
+                                            <th class="p-3 text-right">체적 (CBM)</th>
+                                            <th class="p-3 text-center">액션</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cargo-items-body" class="divide-y divide-slate-100">
+                                        <tr>
+                                            <td colspan="5" class="p-6 text-center text-slate-400">
+                                                <i data-lucide="package-open" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                                                등록된 품목이 없습니다. 위의 계산기를 통해 품목을 추가해주세요.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="flex justify-end mt-3 text-sm font-bold text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                                입력된 품목 총 CBM: <span id="cargo-total-cbm" class="text-blue-600 ml-1.5 underline">0.00</span> CBM
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-100">
+
+                        <!-- 기타 요청 사항 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-blue-900 mb-1.5">특별 요청 및 메모 (Special Instruction)</label>
+                            <textarea id="remarks" rows="2" placeholder="온도 조절 필요, 위험물 여부(IMO Class), 서류 마감 기한 등 전달사항" class="w-full rounded-lg border-slate-200 text-sm p-2.5 bg-slate-50 border focus:border-blue-500 focus:bg-white outline-none"></textarea>
+                        </div>
+
+                        <div class="pt-4">
+                            <button type="submit" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-base">
+                                <i data-lucide="check-circle" class="w-5 h-5"></i> 부킹 요청서 확정 및 등록
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 오른쪽: 부킹 리스트 및 Booking Note 미리보기 (1칸 차지) -->
+            <div class="space-y-6">
+                <!-- 등록된 부킹 리스트 -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                            <i data-lucide="list-filter" class="text-blue-600 w-5 h-5"></i> 부킹 내역 리스트
+                        </h2>
+                        <span id="booking-badge" class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full font-bold">총 0건</span>
+                    </div>
+
+                    <div id="booking-list-container" class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                        <!-- 동적으로 리스트 생성 -->
+                        <div class="text-center py-8 text-slate-400 text-xs">
+                            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+                            현재 등록된 부킹 내역이 없습니다.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 부킹 시뮬레이션 문서 뷰어 (Booking Note) -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                            <i data-lucide="file-check2" class="text-emerald-600 w-5 h-5"></i> Booking Note 출력
+                        </h2>
+                        <button onclick="printBookingNote()" id="print-btn" disabled class="disabled:opacity-50 disabled:cursor-not-allowed text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-lg font-bold hover:bg-emerald-100 flex items-center gap-1 transition-colors">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> 인쇄
+                        </button>
+                    </div>
+
+                    <div id="booking-note-viewer" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-[11px] font-mono leading-relaxed text-slate-700 min-h-[350px]">
+                        <!-- 부킹 선택시 영문 Booking Note 양식 채워짐 -->
+                        <div class="h-full flex flex-col justify-center items-center text-center py-20 text-slate-400">
+                            <i data-lucide="file-search2" class="w-12 h-12 mb-3 opacity-30"></i>
+                            <p>부킹 리스트에서 조회할 내역을</p>
+                            <p class="mt-1">선택하시면 정식 Booking Note가 발행됩니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 커스텀 알림/안내 모달 -->
+    <div id="alert-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl border border-slate-100 transform scale-95 transition-all">
+            <div id="modal-icon-container" class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4">
+                <!-- Icon injected by JS -->
+            </div>
+            <h3 id="modal-title" class="text-center text-lg font-bold text-slate-900 mb-2">알림</h3>
+            <p id="modal-message" class="text-center text-sm text-slate-500 mb-6 leading-relaxed">알림 메시지 본문입니다.</p>
+            <button onclick="closeModal()" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition-all shadow-sm">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 어플리케이션 상태 관리
+        let bookings = [];
+        let tempCargoList = []; // 현재 입력 폼에 쌓이고 있는 개별 품목 목록
+        let activeBookingId = null;
+
+        // 시스템 초기 설정
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setDefaultDates();
+            updateDashboardStats();
+        });
+
+        // 오늘 기준 ETD 기본 세팅 (+7일 후)
+        function setDefaultDates() {
+            const today = new Date();
+            const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+            const yyyy = nextWeek.getFullYear();
+            const mm = String(nextWeek.getMonth() + 1).padStart(2, '0');
+            const dd = String(nextWeek.getDate()).padStart(2, '0');
+            document.getElementById('etd').value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        // 실시간 CBM 계산 기능
+        function calculateLiveCBM() {
+            const qty = parseFloat(document.getElementById('calc-qty').value) || 0;
+            const l = parseFloat(document.getElementById('calc-length').value) || 0;
+            const w = parseFloat(document.getElementById('calc-width').value) || 0;
+            const h = parseFloat(document.getElementById('calc-height').value) || 0;
+
+            if (qty > 0 && l > 0 && w > 0 && h > 0) {
+                // (L cm * W cm * H cm) / 1,000,000 = M3 (CBM)
+                const cbm = ((l * w * h) / 1000000) * qty;
+                document.getElementById('live-cbm-val').textContent = cbm.toFixed(3);
+                return cbm;
+            } else {
+                document.getElementById('live-cbm-val').textContent = '0.00';
+                return 0;
+            }
+        }
+
+        // 품목 목록에 임시 추가
+        function addItemToList() {
+            const desc = document.getElementById('calc-desc').value.trim();
+            const qty = parseInt(document.getElementById('calc-qty').value);
+            const l = parseFloat(document.getElementById('calc-length').value);
+            const w = parseFloat(document.getElementById('calc-width').value);
+            const h = parseFloat(document.getElementById('calc-height').value);
+
+            if (!desc) {
+                showAlert('warning', '입력 오류', '품목명을 입력해 주세요.');
+                return;
+            }
+            if (!qty || qty <= 0) {
+                showAlert('warning', '입력 오류', '수량을 올바르게 입력해 주세요.');
+                return;
+            }
+            if (!l || l <= 0 || !w || w <= 0 || !h || h <= 0) {
+                showAlert('warning', '입력 오류', '가로, 세로, 높이 규격을 모두 입력해 주세요 (cm 단위).');
+                return;
+            }
+
+            const cbm = parseFloat(((l * w * h) / 1000000 * qty).toFixed(3));
+
+            const newItem = {
+                id: Date.now(),
+                desc,
+                qty,
+                dimensions: { l, w, h },
+                cbm
+            };
+
+            tempCargoList.push(newItem);
+            renderTempCargoList();
+            
+            // 입력창 리셋 (품목명 제외하고 초기화하여 다중품목 연속 입력 편의 제공)
+            document.getElementById('calc-qty').value = '';
+            document.getElementById('calc-length').value = '';
+            document.getElementById('calc-width').value = '';
+            document.getElementById('calc-height').value = '';
+            document.getElementById('live-cbm-val').textContent = '0.00';
+            document.getElementById('calc-desc').focus();
+        }
+
+        // 임시 품목 삭제
+        function deleteTempItem(id) {
+            tempCargoList = tempCargoList.filter(item => item.id !== id);
+            renderTempCargoList();
+        }
+
+        // 품목 테이블 렌더링
+        function renderTempCargoList() {
+            const tbody = document.getElementById('cargo-items-body');
+            const totalCbmSpan = document.getElementById('cargo-total-cbm');
+
+            if (tempCargoList.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="p-6 text-center text-slate-400">
+                            <i data-lucide="package-open" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                            등록된 품목이 없습니다. 위의 계산기를 통해 품목을 추가해주세요.
+                        </td>
+                    </tr>
+                `;
+                lucide.createIcons();
+                totalCbmSpan.textContent = '0.00';
+                return;
+            }
+
+            let html = '';
+            let totalCbm = 0;
+
+            tempCargoList.forEach(item => {
+                totalCbm += item.cbm;
+                html += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="p-3 font-semibold text-slate-800">${escapeHtml(item.desc)}</td>
+                        <td class="p-3 text-center font-medium">${item.qty} Pkgs</td>
+                        <td class="p-3 text-center text-slate-500">${item.dimensions.l} x ${item.dimensions.w} x ${item.dimensions.h} cm</td>
+                        <td class="p-3 text-right font-bold text-blue-700">${item.cbm.toFixed(3)}</td>
+                        <td class="p-3 text-center">
+                            <button type="button" onclick="deleteTempItem(${item.id})" class="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-full transition-colors">
+                                <i data-lucide="trash" class="w-4 h-4 mx-auto"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html;
+            totalCbmSpan.textContent = totalCbm.toFixed(3);
+            lucide.createIcons();
+        }
+
+        // 폼 제출 핸들러 (최종 부킹 저장)
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            if (tempCargoList.length === 0) {
+                showAlert('error', '제출 실패', '품목 세부내역(CBM 계산)을 최소 1개 이상 추가해야 부킹을 진행할 수 있습니다.');
+                return;
+            }
+
+            const bookingNo = 'BK' + String(Date.now()).substring(5);
+            const totalCbm = tempCargoList.reduce((sum, item) => sum + item.cbm, 0);
+
+            const bookingData = {
+                id: bookingNo,
+                carrier: document.getElementById('carrier').value,
+                etd: document.getElementById('etd').value,
+                pol: document.getElementById('pol').value,
+                pod: document.getElementById('pod').value,
+                shipper: document.getElementById('shipper').value,
+                consignee: document.getElementById('consignee').value,
+                containerType: document.getElementById('container-type').value,
+                totalPackage: document.getElementById('total-package').value,
+                packageUnit: document.getElementById('package-unit').value,
+                grossWeight: document.getElementById('gross-weight').value,
+                remarks: document.getElementById('remarks').value,
+                cargoList: [...tempCargoList],
+                totalCbm: parseFloat(totalCbm.toFixed(3)),
+                status: 'CONFIRMED',
+                createdAt: new Date().toLocaleString()
+            };
+
+            bookings.unshift(bookingData);
+            resetForm();
+            updateDashboardStats();
+            renderBookingList();
+            viewBookingNote(bookingNo);
+
+            showAlert('success', '부킹 완료', `새로운 부킹 번호 [ ${bookingNo} ] 가 성공적으로 생성되었습니다.`);
+        }
+
+        // 폼 초기화
+        function resetForm() {
+            document.getElementById('booking-form').reset();
+            tempCargoList = [];
+            renderTempCargoList();
+            setDefaultDates();
+        }
+
+        // 대시보드 통계 업데이트
+        function updateDashboardStats() {
+            const total = bookings.length;
+            const pending = bookings.filter(b => b.status === 'PENDING').length;
+            const totalCbm = bookings.reduce((sum, b) => sum + b.totalCbm, 0).toFixed(2);
+            const totalWeight = bookings.reduce((sum, b) => sum + parseInt(b.grossWeight || 0), 0);
+
+            document.getElementById('stats-total').textContent = `${total} 건`;
+            document.getElementById('stats-pending').textContent = `${pending} 건`;
+            document.getElementById('stats-cbm').textContent = `${totalCbm} CBM`;
+            document.getElementById('stats-weight').textContent = `${totalWeight.toLocaleString()} kg`;
+            document.getElementById('booking-badge').textContent = `총 ${total}건`;
+        }
+
+        // 부킹 리스트 그리기
+        function renderBookingList() {
+            const container = document.getElementById('booking-list-container');
+            if (bookings.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-xs">
+                        <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+                        현재 등록된 부킹 내역이 없습니다.
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            let html = '';
+            bookings.forEach(b => {
+                const isActive = b.id === activeBookingId;
+                const activeClass = isActive ? 'border-blue-500 bg-blue-50/50' : 'border-slate-150 hover:border-slate-300';
+                
+                html += `
+                    <div onclick="viewBookingNote('${b.id}')" class="p-4 rounded-xl border ${activeClass} transition-all cursor-pointer relative group">
+                        <div class="flex justify-between items-start mb-1.5">
+                            <span class="text-xs font-bold font-mono text-blue-900 bg-slate-100 px-2 py-0.5 rounded">${b.id}</span>
+                            <span class="text-[10px] font-semibold text-slate-400">${b.etd} ETD</span>
+                        </div>
+                        <div class="text-xs font-semibold text-slate-800 mb-2 flex items-center gap-1">
+                            <span>${b.pol.split(',')[0]}</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-400 inline"></i>
+                            <span>${b.pod.split(',')[0]}</span>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-slate-500">
+                            <div>
+                                <span class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">${b.containerType}</span>
+                                <span class="ml-1">${b.carrier}</span>
+                            </div>
+                            <span class="font-bold text-slate-800">${b.totalCbm} CBM</span>
+                        </div>
+                        <button onclick="deleteBooking(event, '${b.id}')" class="absolute -top-1.5 -right-1.5 bg-red-100 hover:bg-red-200 text-red-600 p-1.5 rounded-full shadow opacity-0 group-hover:opacity-100 transition-opacity z-10" title="부킹 삭제">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        // 부킹 삭제
+        function deleteBooking(event, id) {
+            event.stopPropagation(); // 부킹 노출 핸들러 방지
+            
+            bookings = bookings.filter(b => b.id !== id);
+            if (activeBookingId === id) {
+                activeBookingId = null;
+                document.getElementById('booking-note-viewer').innerHTML = `
+                    <div class="h-full flex flex-col justify-center items-center text-center py-20 text-slate-400">
+                        <i data-lucide="file-search2" class="w-12 h-12 mb-3 opacity-30"></i>
+                        <p>부킹 리스트에서 조회할 내역을</p>
+                        <p class="mt-1">선택하시면 정식 Booking Note가 발행됩니다.</p>
+                    </div>
+                `;
+                document.getElementById('print-btn').disabled = true;
+                lucide.createIcons();
+            }
+            updateDashboardStats();
+            renderBookingList();
+            showAlert('success', '삭제 완료', '선택한 부킹 내역이 삭제되었습니다.');
+        }
+
+        // 영문 Booking Note 미리보기 렌더링
+        function viewBookingNote(id) {
+            activeBookingId = id;
+            renderBookingList(); // 액티브 상태 표시를 위해 재배치
+
+            const b = bookings.find(item => item.id === id);
+            if (!b) return;
+
+            document.getElementById('print-btn').disabled = false;
+
+            // 품목 텍스트 변환
+            let cargoDetailsText = '';
+            b.cargoList.forEach((cargo, index) => {
+                cargoDetailsText += `${String(index + 1).padStart(2, '0')}. ${cargo.desc.padEnd(30, ' ')} | QTY: ${String(cargo.qty).padEnd(4, ' ')} | DIM: ${cargo.dimensions.l}x${cargo.dimensions.w}x${cargo.dimensions.h} cm | ${cargo.cbm.toFixed(3)} CBM\n`;
+            });
+
+            const template = `==================================================
+              BOOKING ACKNOWLEDGEMENT
+==================================================
+BOOKING NO.  : ${b.id}
+BOOKING DATE : ${b.createdAt.split(' ')[0]}
+CARRIER      : ${b.carrier}
+--------------------------------------------------
+1. ROUTING INFO
+   - ETD (POL)  : ${b.etd}
+   - POL (PORT) : ${b.pol}
+   - POD (PORT) : ${b.pod}
+
+2. PARTIES
+   - SHIPPER   : 
+     ${b.shipper.split('\n').join('\n     ')}
+   
+   - CONSIGNEE : 
+     ${b.consignee.split('\n').join('\n     ')}
+
+3. CARGO & CONTAINER SPECIFICATION
+   - CNTR TYPE  : ${b.containerType}
+   - PKG TOTAL  : ${b.totalPackage} ${b.packageUnit}
+   - GROSS WT.  : ${parseInt(b.grossWeight).toLocaleString()} KGS
+   - MEASUREMENT: ${b.totalCbm.toFixed(3)} CBM
+
+--------------------------------------------------
+4. CARGO DESCRIPTION & CBM DETAILS
+--------------------------------------------------
+${cargoDetailsText}
+--------------------------------------------------
+5. REMARKS / INSTRUCTIONS
+   ${b.remarks ? b.remarks.split('\n').join('\n   ') : 'N/A'}
+
+==================================================
+* PLEASE REPORT ANY DISCREPANCIES IMMEDIATELY.
+* THANK YOU FOR YOUR BUSINESS.
+==================================================`;
+
+            document.getElementById('booking-note-viewer').innerHTML = `
+                <pre class="whitespace-pre-wrap font-mono select-all">${escapeHtml(template)}</pre>
+            `;
+        }
+
+        // Booking Note 프린트 시뮬레이션
+        function printBookingNote() {
+            const printContent = document.getElementById('booking-note-viewer').innerText;
+            const originalContent = document.body.innerHTML;
+
+            const printWindow = window.open('', '', 'height=600,width=800');
+            printWindow.document.write('<html><head><title>Print Booking Note</title>');
+            printWindow.document.write('<style>body{font-family:monospace; white-space: pre-wrap; padding: 20px; font-size:12px; line-height: 1.4;}</style>');
+            printWindow.document.write('</head><body>');
+            printWindow.document.write(printContent);
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // 목업 테스트 데이터 세팅 자동화
+        function fillMockData() {
+            document.getElementById('carrier').value = 'HMM';
+            document.getElementById('pol').value = 'BUSAN, KOREA (KRBUS)';
+            document.getElementById('pod').value = 'LOS ANGELES, USA (USLAX)';
+            document.getElementById('shipper').value = '(주) 테크노코리아 서울 테헤란로 123 \nTEL: 02-1234-5678 / 담당 김부장';
+            document.getElementById('consignee').value = 'GLOBAL IMPORTS INC. 100 Anchor St, LA, CA\nTEL: 1-213-999-8888 / Attn: Jack';
+            document.getElementById('container-type').value = 'LCL';
+            document.getElementById('total-package').value = '35';
+            document.getElementById('package-unit').value = 'Cartons';
+            document.getElementById('gross-weight').value = '4200';
+            document.getElementById('remarks').value = '상자 파손 주의 부탁드립니다.\n실내 보관 필수 화물.';
+
+            // 샘플 품목 2개 자동 생성 및 주입
+            tempCargoList = [
+                {
+                    id: Date.now(),
+                    desc: 'LED display panels',
+                    qty: 20,
+                    dimensions: { l: 120, w: 80, h: 140 },
+                    cbm: 2.688
+                },
+                {
+                    id: Date.now() + 1,
+                    desc: 'Sub-controller chips box',
+                    qty: 15,
+                    dimensions: { l: 80, w: 60, h: 60 },
+                    cbm: 4.320
+                }
+            ];
+
+            renderTempCargoList();
+            showAlert('success', '데이터 입력됨', '테스트를 위해 가상의 화물 및 운송지 데이터가 주입되었습니다.');
+        }
+
+        // HTML 이스케이프 유틸
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+
+        // 커스텀 모달 노출 유틸 (alert 및 confirm 대체)
+        function showAlert(type, title, message) {
+            const modal = document.getElementById('alert-modal');
+            const iconContainer = document.getElementById('modal-icon-container');
+            const titleEl = document.getElementById('modal-title');
+            const messageEl = document.getElementById('modal-message');
+
+            // 테마 설정
+            let iconHtml = '';
+            let bgClass = '';
+            if (type === 'success') {
+                iconHtml = '<i data-lucide="check" class="w-6 h-6 text-green-600"></i>';
+                bgClass = 'bg-green-100';
+            } else if (type === 'warning') {
+                iconHtml = '<i data-lucide="alert-circle" class="w-6 h-6 text-amber-600"></i>';
+                bgClass = 'bg-amber-100';
+            } else {
+                iconHtml = '<i data-lucide="alert-octagon" class="w-6 h-6 text-red-600"></i>';
+                bgClass = 'bg-red-100';
+            }
+
+            iconContainer.className = `w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${bgClass}`;
+            iconContainer.innerHTML = iconHtml;
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('alert-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
